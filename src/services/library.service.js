@@ -69,6 +69,9 @@ class LibraryService {
   async getReaders() {
     return (await this.api.get("/readers")).data;
   }
+  async updateReader(id, data) {
+    return (await this.api.put(`/readers/${id}`, data)).data;
+  }
   async deleteReader(id) {
     return (await this.api.delete(`/readers/${id}`)).data;
   }

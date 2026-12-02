@@ -72,6 +72,19 @@ export default {
       addingPubFromBookModal: false,
       pubForm: { MANXB: "", TENNXB: "", DIACHI: "" },
 
+      showReaderModal: false,
+      readerForm: {
+        _id: null,
+        MADOCGIA: "",
+        HOLOT: "",
+        TEN: "",
+        NGAYSINH: "",
+        PHAI: "Nam",
+        DIACHI: "",
+        DIENTHOAI: "",
+        PASSWORD: "",
+      },
+
       // Form Nhân viên
       showStaffModal: false,
       editingStaffId: null,
@@ -451,6 +464,46 @@ export default {
       this.editingStaffId = s._id;
       this.staffForm = { ...s, Password: "" };
       this.showStaffModal = true;
+    },
+
+    openEditReaderModal(reader) {
+      this.readerForm = {
+        _id: reader._id,
+        MADOCGIA: reader.MADOCGIA || "",
+        HOLOT: reader.HOLOT || "",
+        TEN: reader.TEN || "",
+        NGAYSINH: reader.NGAYSINH || "",
+        PHAI: reader.PHAI || "Nam",
+        DIACHI: reader.DIACHI || "",
+        DIENTHOAI: reader.DIENTHOAI || "",
+        PASSWORD: "", // Để trống để giữ nguyên mật khẩu hiện tại
+      };
+      this.showReaderModal = true;
+    },
+
+    async saveReader() {
+      try {
+        await LibraryService.updateReader(this.readerForm._id, {
+          HOLOT: this.readerForm.HOLOT,
+          TEN: this.readerForm.TEN,
+          NGAYSINH: this.readerForm.NGAYSINH,
+          PHAI: this.readerForm.PHAI,
+          DIACHI: this.readerForm.DIACHI,
+          DIENTHOAI: this.readerForm.DIENTHOAI,
+          PASSWORD: this.readerForm.PASSWORD,
+        });
+        this.showReaderModal = false;
+        this.notify(
+          "success",
+          "Cập nhật thành công",
+          `Đã lưu thông tin độc giả ${this.readerForm.HOLOT} ${this.readerForm.TEN}.`
+        );
+        await this.loadAllData();
+      } catch (error) {
+        const msg =
+          error.response?.data?.message || "Không thể cập nhật thông tin độc giả!";
+        this.notify("error", "Lỗi cập nhật", msg);
+      }
     },
     async saveStaff() {
       try {
@@ -1156,8 +1209,21 @@ export default {
                     {{ countActiveBorrowsOfReader(r.MADOCGIA) }} quyển
                   </span>
                 </td>
-                <td class="text-center text-nowrap">
-                  <button class="btn btn-sm btn-danger" title="Xóa độc giả" @click="removeReader(r)">
+                <td class="text-nowrap">
+                  <button
+                    type="button"
+                    class="btn btn-sm btn-warning mr-1"
+                    title="Chỉnh sửa thông tin độc giả"
+                    @click="openEditReaderModal(r)"
+                  >
+                    <i class="fas fa-edit"></i>
+                  </button>
+                  <button
+                    type="button"
+                    class="btn btn-sm btn-danger"
+                    title="Xóa độc giả"
+                    @click="deleteReader(r)"
+                  >
                     <i class="fas fa-trash"></i>
                   </button>
                 </td>
@@ -1436,6 +1502,123 @@ export default {
             <div class="text-right pt-2">
               <button type="button" class="btn btn-light rounded-pill px-4 mr-2" @click="showStaffModal = false">Hủy</button>
               <button type="submit" class="btn btn-gold rounded-pill px-4">Lưu lại</button>
+            </div>
+          </form>
+        </div>
+      </div>
+    </Teleport>
+    <!-- MODAL CHỈNH SỬA THÔNG TIN ĐỘC GIẢ -->
+    <Teleport to="body">
+      <div
+        v-if="showReaderModal"
+        class="modal-overlay"
+        style="position: fixed; inset: 0; background: rgba(15, 23, 42, 0.6); backdrop-filter: blur(4px); display: flex; align-items: center; justify-content: center; z-index: 2060; padding: 1rem;"
+        @click.self="showReaderModal = false"
+      >
+        <div
+          class="bg-white shadow-lg w-100"
+          style="max-width: 560px; border-radius: 16px; overflow: hidden;"
+        >
+          <div class="d-flex justify-content-between align-items-center px-4 py-3 border-bottom">
+            <h5 class="mb-0 font-weight-bold" style="color: #0f172a;">
+              <i class="fas fa-user-edit mr-2 text-warning"></i>
+              Chỉnh Sửa Độc Giả ({{ readerForm.MADOCGIA }})
+            </h5>
+            <button
+              type="button"
+              class="btn btn-sm btn-light"
+              @click="showReaderModal = false"
+            >
+              <i class="fas fa-times"></i>
+            </button>
+          </div>
+
+          <form @submit.prevent="saveReader" class="p-4">
+            <div class="form-row">
+              <div class="form-group col-md-7">
+                <label class="font-weight-bold small">Họ lót (*)</label>
+                <input
+                  v-model="readerForm.HOLOT"
+                  type="text"
+                  class="form-control"
+                  required
+                />
+              </div>
+              <div class="form-group col-md-5">
+                <label class="font-weight-bold small">Tên (*)</label>
+                <input
+                  v-model="readerForm.TEN"
+                  type="text"
+                  class="form-control"
+                  required
+                />
+              </div>
+            </div>
+
+            <div class="form-row">
+              <div class="form-group col-md-6">
+                <label class="font-weight-bold small">Ngày sinh</label>
+                <input
+                  v-model="readerForm.NGAYSINH"
+                  type="date"
+                  class="form-control"
+                />
+              </div>
+              <div class="form-group col-md-6">
+                <label class="font-weight-bold small">Giới tính</label>
+                <select v-model="readerForm.PHAI" class="form-control">
+                  <option value="Nam">Nam</option>
+                  <option value="Nữ">Nữ</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="form-row">
+              <div class="form-group col-md-6">
+                <label class="font-weight-bold small">Số điện thoại (*)</label>
+                <input
+                  v-model="readerForm.DIENTHOAI"
+                  type="text"
+                  class="form-control"
+                  required
+                />
+              </div>
+              <div class="form-group col-md-6">
+                <label class="font-weight-bold small">Đặt lại mật khẩu mới</label>
+                <input
+                  v-model="readerForm.PASSWORD"
+                  type="password"
+                  class="form-control"
+                  placeholder="Để trống nếu giữ nguyên"
+                  minlength="6"
+                />
+              </div>
+            </div>
+
+            <div class="form-group">
+              <label class="font-weight-bold small">Địa chỉ</label>
+              <input
+                v-model="readerForm.DIACHI"
+                type="text"
+                class="form-control"
+              />
+            </div>
+
+            <div class="d-flex justify-content-end pt-2">
+              <button
+                type="button"
+                class="btn btn-light rounded-pill px-4 mr-2"
+                @click="showReaderModal = false"
+              >
+                Hủy
+              </button>
+              <button
+                type="submit"
+                class="btn rounded-pill px-4 font-weight-bold text-dark"
+                style="background: linear-gradient(135deg, #ebd29b, #c8963e);"
+              >
+                <i class="fas fa-save mr-1"></i> Lưu thay đổi
+              </button>
             </div>
           </form>
         </div>
